@@ -122,8 +122,8 @@ class ArtifactEnvelope(_Contract):
         body = self.model_dump(mode="json", exclude={"validation_status"})
         return sha256_hex(canonical_json(body))
 
-    def with_status(self, status: ValidationStatus) -> ArtifactEnvelope:
-        return self.model_copy(update={"validation_status": status})
+    def with_status(self, status: ValidationStatus | str) -> ArtifactEnvelope:
+        return self.model_copy(update={"validation_status": ValidationStatus(status)})
 
 
 def payload_uri(sha256: str) -> str:

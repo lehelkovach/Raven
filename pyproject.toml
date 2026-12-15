@@ -16,6 +16,8 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6"]
+# What a YOLO-feature perception plug-in needs at run time (CPU is enough).
+learner = ["ultralytics>=8.2", "opencv-python-headless>=4.10", "networkx>=3.2"]
 
 [build-system]
 requires = ["hatchling"]
