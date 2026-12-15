@@ -62,10 +62,18 @@ def summarise(out_dir: Path | str) -> dict[str, Any]:
         summary["artifact_active_seeds"] = int(sum(c["artifacts_active"] > 0 for c in cells))
         conditions[key] = summary
 
-    def paired(a: str, b: str, metric: str) -> dict[str, Any] | None:
+    approved_seeds = {
+        r["seed"] for r in table.get("same/artifact", {}).get("rows", []) if r["artifacts_active"]
+    }
+
+    def paired(a: str, b: str, metric: str, only: set[int] | None = None) -> dict[str, Any] | None:
         left = {r["seed"]: r[metric] for r in table.get(a, {}).get("rows", [])}
         right = {r["seed"]: r[metric] for r in table.get(b, {}).get("rows", [])}
-        seeds = sorted(s for s in set(left) & set(right) if None not in (left[s], right[s]))
+        seeds = sorted(
+            s
+            for s in set(left) & set(right)
+            if None not in (left[s], right[s]) and (only is None or s in only)
+        )
         if not seeds:
             return None
         mean, low, high = _interval([left[s] - right[s] for s in seeds])
@@ -90,10 +98,11 @@ def summarise(out_dir: Path | str) -> dict[str, Any]:
         ("sanity check (plumbing)", "same/artifact", "same/none", "known_accuracy"),
     ]
     differences = []
-    for role, a, b, metric in comparisons:
-        result = paired(a, b, metric)
-        if result is not None:
-            differences.append({"role": role, **result})
+    for seeds_used, only in (("all", None), ("approved only", approved_seeds)):
+        for role, a, b, metric in comparisons:
+            result = paired(a, b, metric, only)
+            if result is not None:
+                differences.append({"role": role, "seeds_used": seeds_used, **result})
     validator = [
         {"seed": r["seed"], "proposed": r.get("proposed"), "validation": r.get("validation")}
         for r in runs
@@ -153,12 +162,15 @@ def render(summary: dict[str, Any]) -> str:
     ]
     for d in summary["paired_differences"]:
         lines.append(
-            f"| {d['role']} | {d['a']} | {d['b']} | {d['metric']} | {d['n_seeds']} | {_cell(d)} |"
+            f"| {d['role']} | {d['seeds_used']} | {d['a']} | {d['b']} | {d['metric']} | {d['n_seeds']} | {_cell(d)} |"
         )
     if summary["seeds_failed"]:
         lines += ["", "## Failed seeds", ""]
         lines += [f"- seed {f['seed']}: {f['error']}" for f in summary["seeds_failed"]]
     lines += [
+        "",
+        "'approved only' uses the seeds in which the validator promoted the sender's candidate; "
+        "in the other seeds the hive gave the recipient nothing, by design.",
         "",
         "Rows marked *sanity check* compare a recipient that imported a concept with one that "
         "has no example of it. They show the exchange works end to end and say little else.",
