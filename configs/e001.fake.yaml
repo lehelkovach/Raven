@@ -1,0 +1,23 @@
+# E001 with the FAKE perception backend and FAKE memory index.
+# This configuration tests the plumbing (processes, hive, validation, scoring,
+# reproducibility). Its numbers mean nothing and must never be reported as results.
+name: e001-fake-plumbing
+image_size: 96
+objects_per_scene: 3
+categories: [sphere, cube, cylinder, slab, dumbbell, tee, ell, arch, cross, post]
+known: 3
+distractors: 2
+known_budget: 4
+novel_budget: 4
+validation_scenes: 12
+test_scenes: 20
+backend:
+  spec: raven.perception.fake:make_fake_backend
+  options: {threshold: 0.5}
+mismatch_options: {version: "2"}
+gates:  # wide open on purpose: the fake cannot pass a real gate
+  min_novel_recall: 0.0
+  max_false_novel: 1.0
+  max_retention_drop: 1.0
+memory:
+  kind: fake
